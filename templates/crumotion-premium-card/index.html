@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CruMotion — Premium Product Card</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#24231f;background:#eeedea}
+*{box-sizing:border-box}body{margin:0}main{display:grid;grid-template-columns:320px minmax(320px,640px);gap:32px;max-width:1030px;margin:32px auto;padding:0 16px}
+aside{background:white;border:1px solid #dad8d4;padding:24px;height:max-content}h1{font-size:19px;font-weight:450;margin:0 0 6px}p{font-size:12px;color:#78746f;line-height:1.6;margin:0 0 18px}
+label{display:block;font-size:12px;color:#595650;margin-top:13px;margin-bottom:6px}input,select{width:100%;padding:10px;border:1px solid #d4d1cb;border-radius:0;background:#fff;color:#292824;font:14px inherit}input[type=checkbox]{width:auto;margin:0 8px 0 0}input[type=range]{padding:0;accent-color:#605e5b}input[type=file]{font-size:12px}button{width:100%;border:0;padding:13px 14px;margin-top:14px;background:#292825;color:white;cursor:pointer;font:14px inherit}button.secondary{background:#67625c}#preview{width:100%;height:auto;box-shadow:0 10px 28px #0001;background:#f6f5f3}small{display:block;color:#8a8782;font-size:11px;line-height:1.5;margin-top:12px}.inline{display:flex;gap:12px;align-items:center;margin:16px 0}a{color:#333}
+@media(max-width:780px){main{grid-template-columns:1fr;max-width:580px}aside{order:2}}
+</style>
+</head>
+<body><main><aside>
+<h1>CruMotion / Product Card</h1>
+<p>Единый премиальный шаблон для Ozon: lululemon, On, Apple и других брендов. Фото остаётся оригинальным.</p>
+<label for="photo">Фотография товара</label><input type="file" id="photo" accept="image/*">
+<label for="brand">Бренд</label><input id="brand" value="Apple">
+<label for="title">Название модели</label><input id="title" value="Crossbody Strap">
+<label for="subtitle">Цвет / описание</label><input id="subtitle" value="Burgundy">
+<label for="store">Магазин</label><input id="store" value="CruMotion">
+<label for="country">Доставка из</label><select id="country"><option value="HK">🇭🇰 Гонконга</option><option value="CN">🇨🇳 Китая</option><option value="GB">🇬🇧 Великобритании</option><option value="ES">🇪🇸 Испании</option><option value="KR">🇰🇷 Кореи</option><option value="TR">🇹🇷 Турции</option><option value="NONE">Не указывать доставку</option></select>
+<div class="inline"><label style="margin:0"><input type="checkbox" id="original" checked>Оригинальный товар</label></div>
+<label for="zoom">Масштаб изображения</label><input type="range" id="zoom" min="65" max="145" value="111">
+<label for="vertical">Смещение по вертикали</label><input type="range" id="vertical" min="-180" max="180" value="0">
+<label for="horizontal">Смещение по горизонтали</label><input type="range" id="horizontal" min="-180" max="180" value="0">
+<button id="export">Экспорт JPG · 3000 × 4000</button><button class="secondary" id="exportSmall">Экспорт JPG · 1200 × 1600</button>
+<small>Не добавляйте обозначение «Оригинальный товар», если подлинность не подтверждена. Готовая карточка не изменяет исходный файл. Для новой модели достаточно выбрать другое фото и обновить поля.</small>
+</aside><section><canvas id="preview" width="1200" height="1600"></canvas></section></main>
+<script>
+const $=id=>document.getElementById(id); let photo=null;
+const countries={HK:['🇭🇰','Гонконга'],CN:['🇨🇳','Китая'],GB:['🇬🇧','Великобритании'],ES:['🇪🇸','Испании'],KR:['🇰🇷','Кореи'],TR:['🇹🇷','Турции']};
+const applePath='M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
+function font(size,weight=300){return `${weight} ${size}px "Helvetica Neue",Inter,Arial,sans-serif`}
+function fitText(c,text,max,base,min){let s=base;c.font=font(s,300);while(s>min&&c.measureText(text).width>max)c.font=font(--s,300);return s}
+function spaced(c,text,x,y,spacing){let total=0;for(const ch of text)total+=c.measureText(ch).width+spacing;let p=x-total;for(const ch of text){c.fillText(ch,p,y);p+=c.measureText(ch).width+spacing}}
+function drawFlag(c,x,y,code){if(code==='HK'){c.fillStyle='#D91B32';c.fillRect(x,y,39,27);c.fillStyle='white';for(let i=0;i<5;i++){let a=i*Math.PI*2/5;c.beginPath();c.ellipse(x+20+Math.cos(a)*5,y+13+Math.sin(a)*5,5,2.6,a,0,Math.PI*2);c.fill()}}else{c.font='29px "Apple Color Emoji","Segoe UI Emoji",sans-serif';c.fillText(countries[code][0],x-1,y+26)}}
+function render(c){c.save();c.clearRect(0,0,1200,1600);c.fillStyle='#F7F6F4';c.fillRect(0,0,1200,1600);c.strokeStyle='#AAA9A5';c.lineWidth=1.3;c.strokeRect(39,39,1122,1522);
+  const brand=$('brand').value.trim()||'Brand';c.fillStyle='#191918';if(brand.toLowerCase()==='apple'){c.save();c.translate(84,80);c.scale(2.35,2.35);c.fill(new Path2D(applePath));c.restore();c.font=font(46,300);c.fillText('Apple',151,128)}else{fitText(c,brand,590,48,27);c.fillText(brand,85,127)}
+  if($('original').checked){c.fillStyle='#62615F';c.font=font(17,400);spaced(c,'ОРИГИНАЛЬНЫЙ',1112,101,3.1);spaced(c,'ТОВАР',1112,130,3.2)}
+  const hx=130,hy=186,hw=940,hh=966;c.fillStyle='#FFFFFF';c.fillRect(hx,hy,hw,hh);c.save();c.beginPath();c.rect(hx,hy,hw,hh);c.clip();
+  if(photo){const ratio=Math.min(hw/photo.width,hh/photo.height)*Number($('zoom').value)/100;const w=photo.width*ratio,h=photo.height*ratio;const ox=Number($('horizontal').value),oy=Number($('vertical').value);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(photo,hx+(hw-w)/2+ox,hy+(hh-h)/2+oy,w,h)}else{c.fillStyle='#DDDAD5';c.strokeStyle='#E5E3DE';c.strokeRect(hx+80,hy+80,hw-160,hh-160);c.textAlign='center';c.font=font(28,300);c.fillText('Выберите фотографию товара',600,672);c.textAlign='left'}c.restore();
+  c.fillStyle='#23221F';const title=$('title').value.trim()||'Название товара';fitText(c,title,1010,62,29);c.fillText(title,88,1254);c.fillStyle='#797670';const subtitle=$('subtitle').value.trim();fitText(c,subtitle,1000,35,22);c.fillText(subtitle,90,1320);
+  c.strokeStyle='#A7A49F';c.lineWidth=1;c.beginPath();c.moveTo(89,1408);c.lineTo(1112,1408);c.stroke();c.fillStyle='#32312F';const store=$('store').value.trim()||'CruMotion';fitText(c,store,430,32,22);c.fillText(store,90,1481);
+  const code=$('country').value;if(countries[code]){let label='Доставка из '+countries[code][1];c.fillStyle='#383734';fitText(c,label,420,27,19);const width=c.measureText(label).width;let x=Math.max(564,1112-width-55);drawFlag(c,x-52,1452,code);c.fillStyle='#383734';c.fillText(label,x,1480)}c.restore()}
+function redraw(){render($('preview').getContext('2d'))}
+['brand','title','subtitle','store','country','original','zoom','vertical','horizontal'].forEach(id=>$(id).addEventListener('input',redraw));
+$('photo').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);const img=new Image();img.onload=()=>{photo=img;redraw();URL.revokeObjectURL(url)};img.src=url});
+function exportImage(scale){const out=document.createElement('canvas');out.width=1200*scale;out.height=1600*scale;const c=out.getContext('2d');c.scale(scale,scale);render(c);out.toBlob(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='CruMotion_'+($('brand').value||'brand').replace(/[^a-z0-9-]/ig,'_')+'_cover_'+out.width+'x'+out.height+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/jpeg',.96)}
+$('export').onclick=()=>exportImage(2.5);$('exportSmall').onclick=()=>exportImage(1);redraw();
+</script></body></html>
